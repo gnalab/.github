@@ -1,0 +1,37 @@
+# Runs the check of a repo, on any forge
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # inputs.runner is empty when a caller omits it or GitHub starts this file for a pull request
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    # without it checkout fails to fetch in a workspace behind a symlink: actions/checkout#2394
+    env:
+      PWD: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # not an action: the Forgejo runner fetches every action of a job before it evaluates its if
+      - if: github.server_url == 'https://github.com'
+        env:
+          NIX_INSTALLER: https://releases.nixos.org/nix/nix-2.36.1/install
+          NIX_INSTALLER_SHA256: 70747cfedea7aa9306e0aed7344736d95602c7c85578a2d4b5f23e9a3f1bcd36
+          NIX_EXTRA_CONF: experimental-features = nix-command flakes
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/install-nix" "$NIX_INSTALLER"
+          echo "$NIX_INSTALLER_SHA256  $RUNNER_TEMP/install-nix" | sha256sum -c -
+          sh "$RUNNER_TEMP/install-nix" --daemon --yes --no-channel-add
+          echo /nix/var/nix/profiles/default/bin >> "$GITHUB_PATH"
+      - run: nix flake check -L --keep-going

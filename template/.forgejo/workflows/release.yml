@@ -1,0 +1,9 @@
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    uses: @standard@/.github/workflows/release.yml@v@standard_version@
+    with:
+      runner: native

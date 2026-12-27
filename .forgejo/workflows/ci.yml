@@ -1,0 +1,13 @@
+# Runs standard's own check on the Forgejo with the ci.yml of the commit under test
+name: ci
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      runner: native

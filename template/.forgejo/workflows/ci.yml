@@ -1,0 +1,12 @@
+name: ci
+
+on:
+  push:
+    branches: [@branch@]
+  pull_request:
+
+jobs:
+  ci:
+    uses: @standard@/.github/workflows/ci.yml@v@standard_version@
+    with:
+      runner: native
